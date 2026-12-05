@@ -15,18 +15,6 @@ const staticRoutes = [
     lastMod: new Date().toISOString(),
   },
   {
-    url: '/privacy-policy',
-    changeFreq: 'monthly',
-    priority: 0.5,
-    lastMod: new Date().toISOString(),
-  },
-  {
-    url: '/terms-of-service',
-    changeFreq: 'monthly',
-    priority: 0.5,
-    lastMod: new Date().toISOString(),
-  },
-  {
     url: '/login',
     changeFreq: 'weekly',
     priority: 0.7,

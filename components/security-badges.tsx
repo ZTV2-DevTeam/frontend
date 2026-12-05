@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { Shield, Lock, Eye, CheckCircle } from "lucide-react"
 
 export function SecurityBadges() {
@@ -77,21 +76,23 @@ export function SecurityBadges() {
           </div>
 
           {/* Privacy Compliance Badge */}
-          <Link
-            href="/privacy-policy"
+          <a
+            href="https://sso.szlg.info/adatvedelem"
+            target="_blank"
+            rel="noopener noreferrer"
             className="flex flex-col items-center p-4 bg-background rounded-lg border border-border shadow-sm hover:shadow-md transition-all hover:border-purple-300 dark:hover:border-purple-600 cursor-pointer group"
-            aria-label="Adatvédelmi szabályzat megtekintése"
+            aria-label="Adatvédelmi tájékoztató az SZLG+ felületén"
           >
             <div className="p-3 rounded-full bg-purple-100 dark:bg-purple-900/30 mb-3 group-hover:bg-purple-200 dark:group-hover:bg-purple-800/40 transition-colors">
               <Shield className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             </div>
             <div className="text-center">
-              <h3 className="font-semibold text-sm mb-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">Privacy</h3>
+              <h3 className="font-semibold text-sm mb-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">Adatvédelem</h3>
               <p className="text-xs text-muted-foreground text-center leading-relaxed">
-                Modern adatvédelmi irányelvek és technikai megfelelőség
+                A tájékoztató az SZLG+ felületén érhető el.
               </p>
             </div>
-          </Link>
+          </a>
 
           {/* Security Monitoring Badge */}
           <div className="flex flex-col items-center p-4 bg-background rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">

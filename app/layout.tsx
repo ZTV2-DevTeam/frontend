@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider as ColorThemeProvider } from "@/contexts/theme-context";
@@ -28,30 +28,36 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "oklch(0.929 0.013 255.508)" },
+    { media: "(prefers-color-scheme: dark)", color: "oklch(1 0 0 / 10%)" },
+  ],
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://ftv.szlg.info",
+  ),
   title: {
     default: "FTV",
     template: "%s | FTV - Kőbányai Szent László Gimnázium"
   },
-  description: "Professzionális forgatásszervező rendszer a Kőbányai Szent László Gimnázium Média tagozata számára.",
+  description: "Az FTV a Kőbányai Szent László Gimnázium Média Tagozatának zártkörű rendszere forgatások, beosztások, stábok és felszerelések szervezéséhez.",
   keywords: ["forgatás", "média", "oktatás", "gimnázium", "Budapest", "Kőbánya", "adminisztráció", "szervezés", "KaCsa", "Kamasz Csatorna"],
   authors: [{ name: "FTV Fejlesztői Csapat" }],
   creator: "FTV Fejlesztői Csapat",
   publisher: "Kőbányai Szent László Gimnázium",
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-    maximumScale: 1,
-    userScalable: false,
-    viewportFit: "cover"
-  },
   robots: "index, follow",
   openGraph: {
     type: "website",
     locale: "hu_HU",
     siteName: "FTV - Kőbányai Szent László Gimnázium",
-    title: "FTV",
-    description: "Professzionális forgatásszervező rendszer a Kőbányai Szent László Gimnázium média tagozata számára.",
+    title: "FTV | Forgatásszervezés a Média Tagozatnak",
+    description: "Forgatások, beosztások, stábok és felszerelések átlátható szervezése a Kőbányai Szent László Gimnázium Média Tagozatán.",
     images: [
       {
         url: "/og-image.png",
@@ -61,10 +67,6 @@ export const metadata: Metadata = {
       },
     ],
   },
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "oklch(0.929 0.013 255.508)" },
-    { media: "(prefers-color-scheme: dark)", color: "oklch(1 0 0 / 10%)" }
-  ],
   alternates: {
     canonical: process.env.NEXT_PUBLIC_SITE_URL || "https://ftv.szlg.info",
   },
