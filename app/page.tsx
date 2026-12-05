@@ -9,57 +9,53 @@ import {
   Clapperboard,
   ClipboardCheck,
   LockKeyhole,
+  PackageCheck,
   UsersRound,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { FeaturesSection } from "@/app/features-section"
+import { FTVSyncBrand } from "@/components/ftv-sync-brand"
 import { SiteFooter } from "@/components/site-footer"
 import { useAuth } from "@/contexts/auth-context"
 import styles from "./landing-page.module.css"
 
 const workflowRows = [
   {
-    number: "01",
     icon: CalendarDays,
-    title: "Forgatási terv",
-    detail: "Időpont · helyszín · részletek",
+    title: "Időpont és helyszín",
+    detail: "Típus · dátum · kezdés és befejezés",
   },
   {
-    number: "02",
     icon: UsersRound,
-    title: "Beosztás és felszerelés",
-    detail: "Stáb · eszközök · elérhetőség",
+    title: "Stábbeosztás",
+    detail: "Résztvevők · szerepkörök · elérhetőség",
   },
   {
-    number: "03",
+    icon: PackageCheck,
+    title: "Felszerelés",
+    detail: "Kiosztás · foglaltság · eszközállapot",
+  },
+  {
     icon: ClipboardCheck,
     title: "Hiányzásadatok",
-    detail: "Kapcsolat az Igazoláskezelővel",
+    detail: "Forgatásokból → Igazoláskezelő",
   },
 ]
 
 function WorkflowPreview() {
   return (
     <div className={styles.planPanel} aria-hidden="true">
-      <div className={styles.planTopline}>
-        <span>FTV / MUNKAFOLYAMAT</span>
-        <span>TERVEZÉS · SZERVEZÉS</span>
-      </div>
-
       <div className={styles.planHeading}>
-        <span className={styles.planEyebrow}>A FORGATÁS KÖRÉ ÉPÍTVE</span>
-        <h2>
-          Minden fontos
-          <br />
-          részlet együtt.
-        </h2>
+        <h2>Forgatási adatlap</h2>
+        <p className={styles.planIntro}>
+          Időpont, résztvevők, erőforrások és kapcsolódó hiányzásadatok.
+        </p>
       </div>
 
       <div className={styles.planRows}>
-        {workflowRows.map(({ number, icon: Icon, title, detail }) => (
-          <div className={styles.planRow} key={number}>
-            <span className={styles.planNumber}>{number}</span>
+        {workflowRows.map(({ icon: Icon, title, detail }) => (
+          <div className={styles.planRow} key={title}>
             <span className={styles.planIcon}>
               <Icon size={18} strokeWidth={1.7} />
             </span>
@@ -67,15 +63,13 @@ function WorkflowPreview() {
               <strong>{title}</strong>
               <small>{detail}</small>
             </span>
-            <ArrowRight className={styles.planArrow} size={16} />
           </div>
         ))}
       </div>
 
       <div className={styles.planFooter}>
-        <span className={styles.syncTag}>FTV Sync</span>
-        <span className={styles.planFooterText}>külső adatkapcsolat</span>
-        <Clapperboard className={styles.planClapper} size={19} strokeWidth={1.6} />
+        <FTVSyncBrand tone="inverse" />
+        <span className={styles.planFooterText}>Csak olvasható adatkapcsolat</span>
       </div>
     </div>
   )
@@ -109,12 +103,10 @@ export default function LandingPage() {
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/" className={styles.brand} aria-label="FTV – főoldal">
-            <span className={styles.brandIcon}>
-              <Clapperboard size={21} strokeWidth={1.8} aria-hidden="true" />
-            </span>
+            <Clapperboard className={styles.brandIcon} strokeWidth={1.8} aria-hidden="true" />
             <span className={styles.brandText}>
               <strong>FTV</strong>
-              <small>Média Tagozat</small>
+              <small>Forgatásszervezési Platform</small>
             </span>
           </Link>
 
@@ -144,7 +136,7 @@ export default function LandingPage() {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
               <span className={styles.eyebrowMark} aria-hidden="true" />
-              Kőbányai Szent László Gimnázium · Média Tagozat
+              Forgatástervezés · stábbeosztás · felszerelés
             </p>
 
             <h1 className={styles.heroTitle} id="landing-title">
@@ -185,15 +177,17 @@ export default function LandingPage() {
       <section className={styles.syncSection} id="ftv-sync" aria-labelledby="sync-title">
         <div className={styles.syncPanel}>
           <div className={styles.syncCopy}>
-            <p className={styles.eyebrow}>FTV SYNC · KÜLÖN FELÜLET</p>
+            <div className={styles.syncBrandLabel}>
+              <FTVSyncBrand />
+              <span className={styles.syncBrandDivider} aria-hidden="true" />
+              <span className={styles.syncBrandContext}>FTV → Igazoláskezelő</span>
+            </div>
             <h2 className={styles.syncTitle} id="sync-title">
-              Az igazoláskezelésnek külön helye van.
+              Az igazolásokat az osztályfőnökök az Igazoláskezelőben kezelik.
             </h2>
             <p className={styles.syncDescription}>
-              Az FTV Sync a forgatásokhoz kapcsolódó hiányzásadatokat csak
-              olvasható kapcsolaton teszi elérhetővé az Igazoláskezelő számára.
-              Az osztályfőnöki igazoláskezelés ezen a külön felületen történik,
-              nem az FTV-ben.
+              Az FTV Sync csak olvasható API-n teszi elérhetővé az FTV
+              forgatásokhoz kapcsolódó hiányzásadatait az Igazoláskezelő számára.
             </p>
             <a
               href="https://igazolas.szlg.info"
@@ -209,21 +203,21 @@ export default function LandingPage() {
 
           <div className={styles.syncDiagram} aria-hidden="true">
             <div className={styles.syncNode}>
-              <span className={styles.syncNodeNumber}>01</span>
+              <span className={styles.syncNodeLabel}>FORRÁS</span>
               <strong>FTV</strong>
-              <small>forgatási adatok</small>
+              <small>Forgatásokhoz kapcsolódó hiányzásadatok</small>
             </div>
             <ArrowRight className={styles.syncArrow} size={20} />
             <div className={`${styles.syncNode} ${styles.syncNodeActive}`}>
-              <span className={styles.syncNodeNumber}>02</span>
+              <span className={styles.syncNodeLabel}>ADATKAPCSOLAT</span>
               <strong>FTV Sync</strong>
-              <small>read-only kapcsolat</small>
+              <small>Csak olvasható hozzáférés</small>
             </div>
             <ArrowRight className={styles.syncArrow} size={20} />
             <div className={styles.syncNode}>
-              <span className={styles.syncNodeNumber}>03</span>
+              <span className={styles.syncNodeLabel}>IGAZOLÁSI FELÜLET</span>
               <strong>Igazoláskezelő</strong>
-              <small>külön rendszer</small>
+              <small>Itt kezelik az igazolásokat</small>
             </div>
           </div>
         </div>

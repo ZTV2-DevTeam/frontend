@@ -1,5 +1,4 @@
 import {
-  CheckCircle2,
   Clapperboard,
   ClipboardCheck,
   PackageCheck,
@@ -9,7 +8,6 @@ import {
 import styles from "./landing-page.module.css"
 
 interface Feature {
-  number: string
   icon: LucideIcon
   title: string
   description: string
@@ -17,32 +15,28 @@ interface Feature {
 
 const features: Feature[] = [
   {
-    number: "01",
     icon: Clapperboard,
     title: "Forgatások és események",
     description:
-      "KaCsa, rendes forgatás, rendezvény vagy egyéb munka — időponttal, helyszínnel és a hozzá tartozó részletekkel.",
+      "Rögzítsd a forgatás típusát (KaCsa, rendes, rendezvény vagy egyéb), dátumát, kezdését és végét, helyszínét, leírását és kapcsolattartóját.",
   },
   {
-    number: "02",
     icon: UsersRound,
-    title: "Beosztások és stábok",
+    title: "Beosztás és stáb",
     description:
-      "A résztvevők és szerepkörök a forgatási tervhez kapcsolódnak. Az elérhetőség ellenőrzése segít elkerülni a beosztási ütközéseket.",
+      "Rendeld hozzá a résztvevőket és szerepköreiket. Az elérhetőség-ellenőrzés segít kiszűrni a személyi ütközéseket.",
   },
   {
-    number: "03",
     icon: PackageCheck,
     title: "Felszerelés és partnerek",
     description:
-      "Eszköznyilvántartás és foglalási ütközések ellenőrzése, valamint partnerhelyszínek és kapcsolattartók kezelése.",
+      "Ellenőrizd az eszközök foglaltságát és működőképességét; rendelj partnerhelyszínt és kapcsolattartót a forgatáshoz.",
   },
   {
-    number: "04",
     icon: ClipboardCheck,
-    title: "Hiányzásadatok és FTV Sync",
+    title: "FTV Sync és igazoláskezelés",
     description:
-      "Az FTV Sync a forgatásokhoz kapcsolódó hiányzásadatokat csak olvasható módon teszi elérhetővé a különálló Igazoláskezelő számára.",
+      "A forgatásokhoz kapcsolódó hiányzásadatokat az FTV Sync csak olvasható API-n teszi elérhetővé az Igazoláskezelőnek. Az igazolási folyamat ott történik.",
   },
 ]
 
@@ -55,20 +49,18 @@ export function FeaturesSection() {
     >
       <div className={styles.sectionShell}>
         <div className={styles.sectionHeading}>
-          <p className={styles.eyebrow}>MIRE VALÓ AZ FTV</p>
           <h2 className={styles.sectionTitle} id="features-heading">
-            A forgatás minden részlete számít.
+            Forgatási terv, stábbeosztás és felszerelés.
           </h2>
           <p className={styles.sectionDescription}>
-            Egy helyen átlátható a tervezés, a beosztás, a felszerelés és a
-            forgatáshoz kapcsolódó adatkapcsolat.
+            A forgatás típusa, időpontja, helyszíne, résztvevői és foglalt
+            eszközei ugyanahhoz a tervhez kapcsolódnak.
           </p>
         </div>
 
         <div className={styles.featureGrid}>
-          {features.map(({ number, icon: Icon, title, description }) => (
-            <article className={styles.featureCard} key={number}>
-              <span className={styles.featureNumber}>{number}</span>
+          {features.map(({ icon: Icon, title, description }) => (
+            <article className={styles.featureCard} key={title}>
               <div className={styles.featureContent}>
                 <span className={styles.featureIcon} aria-hidden="true">
                   <Icon size={20} strokeWidth={1.8} />
@@ -79,11 +71,6 @@ export function FeaturesSection() {
             </article>
           ))}
         </div>
-
-        <p className={styles.featureFootnote}>
-          <CheckCircle2 size={16} aria-hidden="true" />
-          A hozzáférések és a műveletek felhasználói jogosultságokhoz igazodnak.
-        </p>
       </div>
     </section>
   )
