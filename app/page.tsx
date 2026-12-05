@@ -1,79 +1,24 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  CalendarDays,
   Clapperboard,
-  ClipboardCheck,
   LockKeyhole,
-  PackageCheck,
-  UsersRound,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { FeaturesSection } from "@/app/features-section"
+import { LandingStats } from "@/components/landing-stats"
+import PaperCrumple from "@/components/paper-crumple"
+import TechText from "@/components/tech-text"
 import { FTVSyncBrand } from "@/components/ftv-sync-brand"
 import { SiteFooter } from "@/components/site-footer"
 import { useAuth } from "@/contexts/auth-context"
 import styles from "./landing-page.module.css"
-
-const workflowRows = [
-  {
-    icon: CalendarDays,
-    title: "Időpont és helyszín",
-    detail: "Típus · dátum · kezdés és befejezés",
-  },
-  {
-    icon: UsersRound,
-    title: "Stábbeosztás",
-    detail: "Résztvevők · szerepkörök · elérhetőség",
-  },
-  {
-    icon: PackageCheck,
-    title: "Felszerelés",
-    detail: "Kiosztás · foglaltság · eszközállapot",
-  },
-  {
-    icon: ClipboardCheck,
-    title: "Hiányzásadatok",
-    detail: "Forgatásokból → Igazoláskezelő",
-  },
-]
-
-function WorkflowPreview() {
-  return (
-    <div className={styles.planPanel} aria-hidden="true">
-      <div className={styles.planHeading}>
-        <h2>Forgatási adatlap</h2>
-        <p className={styles.planIntro}>
-          Időpont, résztvevők, erőforrások és kapcsolódó hiányzásadatok.
-        </p>
-      </div>
-
-      <div className={styles.planRows}>
-        {workflowRows.map(({ icon: Icon, title, detail }) => (
-          <div className={styles.planRow} key={title}>
-            <span className={styles.planIcon}>
-              <Icon size={18} strokeWidth={1.7} />
-            </span>
-            <span className={styles.planText}>
-              <strong>{title}</strong>
-              <small>{detail}</small>
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.planFooter}>
-        <FTVSyncBrand tone="inverse" />
-        <span className={styles.planFooterText}>Csak olvasható adatkapcsolat</span>
-      </div>
-    </div>
-  )
-}
 
 export default function LandingPage() {
   const { isAuthenticated, isLoading } = useAuth()
@@ -134,15 +79,56 @@ export default function LandingPage() {
       <section className={styles.hero} aria-labelledby="landing-title">
         <div className={styles.heroGrid}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>
-              <span className={styles.eyebrowMark} aria-hidden="true" />
-              Forgatástervezés · stábbeosztás · felszerelés
-            </p>
-
-            <h1 className={styles.heroTitle} id="landing-title">
-              <span>A forgatás</span>
-              <span>mögötti munka,</span>
-              <span className={styles.heroAccent}>egy helyen.</span>
+            <h1
+              className={styles.heroTitle}
+              id="landing-title"
+              aria-label="A forgatás mögötti munka, egy helyen."
+            >
+              <span className="sr-only">A forgatás mögötti munka, egy helyen.</span>
+              <span className={styles.heroTitleVisual} aria-hidden="true">
+                <span className={styles.techTitleLine}>
+                  <TechText
+                    text="A forgatás"
+                    align="left"
+                    fontSize={110}
+                    fontWeight={640}
+                    reveal="letter"
+                    specks={8}
+                    labels={false}
+                    draggable={false}
+                    sweep={false}
+                    intro="type"
+                  />
+                </span>
+                <span className={styles.techTitleLine}>
+                  <TechText
+                    text="mögötti munka,"
+                    align="left"
+                    fontSize={110}
+                    fontWeight={640}
+                    reveal="letter"
+                    specks={8}
+                    labels={false}
+                    draggable={false}
+                    sweep={false}
+                    intro="type"
+                  />
+                </span>
+                <span className={`${styles.techTitleLine} ${styles.heroAccent}`}>
+                  <TechText
+                    text="egy helyen."
+                    align="left"
+                    fontSize={110}
+                    fontWeight={640}
+                    reveal="letter"
+                    specks={8}
+                    labels={false}
+                    draggable={false}
+                    sweep={false}
+                    intro="type"
+                  />
+                </span>
+              </span>
             </h1>
 
             <p className={styles.heroDescription}>
@@ -168,9 +154,35 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <WorkflowPreview />
+          <div className={styles.callSheetStage}>
+            <PaperCrumple
+              src="/images/ftv-call-sheet.svg"
+              alt="Az FTV forgatási adatlapjának mintája"
+              width={370}
+              height={500}
+              sceneHeight={520}
+              releaseBehavior="creased"
+              crumpleAmount={0.82}
+              crumpleDuration={0.55}
+              releaseDuration={0.4}
+              foldCount={6}
+              foldSharpness={0.6}
+              wrinkleDepth={0.65}
+              creaseStrength={0.18}
+              paperColor="#f4f0e8"
+              paperTexture={0.08}
+              detail={44}
+              draggable
+              returnToOrigin
+              className={styles.paperCrumple}
+              style={{ height: "clamp(390px, 45vw, 520px)" }}
+            />
+            <p className={styles.paperHint}>Tartsd nyomva a lapot.</p>
+          </div>
         </div>
       </section>
+
+      <LandingStats />
 
       <FeaturesSection />
 
@@ -216,7 +228,15 @@ export default function LandingPage() {
             <ArrowRight className={styles.syncArrow} size={20} />
             <div className={styles.syncNode}>
               <span className={styles.syncNodeLabel}>IGAZOLÁSI FELÜLET</span>
-              <strong>Igazoláskezelő</strong>
+              <strong className={styles.syncDestination}>
+                <Image
+                  src="/images/igazolas-icon.png"
+                  width={24}
+                  height={24}
+                  alt=""
+                />
+                Igazoláskezelő
+              </strong>
               <small>Itt kezelik az igazolásokat</small>
             </div>
           </div>
@@ -226,7 +246,6 @@ export default function LandingPage() {
       <section className={styles.accessSection} aria-labelledby="access-title">
         <div className={styles.accessPanel}>
           <div className={styles.accessCopy}>
-            <p className={styles.eyebrow}>HOZZÁFÉRÉS</p>
             <h2 id="access-title">Belső használatra készült.</h2>
             <p>
               Az FTV a Kőbányai Szent László Gimnázium Média Tagozatának

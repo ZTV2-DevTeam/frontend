@@ -1,5 +1,5 @@
 .brand {
-  --ftv-sync-color: color-mix(in oklch, var(--primary) 72%, var(--foreground));
+  --ftv-sync-color: var(--primary);
 
   display: inline-flex;
   align-items: center;
@@ -10,7 +10,7 @@
 }
 
 .inverse {
-  --ftv-sync-color: color-mix(in oklch, var(--primary) 72%, #f5f4f0);
+  --ftv-sync-color: var(--primary);
 }
 
 .icon {
