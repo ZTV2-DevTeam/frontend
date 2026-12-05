@@ -1,31 +1,40 @@
-'use client'
+"use client"
 
 import Link from "next/link"
-import { Clapperboard, Info } from "lucide-react"
-import { FeaturesSection } from "@/app/features-section"
-import { SpeedComparisonSection } from "@/components/speed-comparison-section"
-import { DevelopersSection } from "@/components/developers-section"
-import { SiteFooter } from "@/components/site-footer"
-import { SecurityBadges } from "@/components/security-badges"
-import { useAuth } from "@/contexts/auth-context"
+import Image from "next/image"
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  Clapperboard,
+  LockKeyhole,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
+import { FeaturesSection } from "@/app/features-section"
+import { LandingStats } from "@/components/landing-stats"
+import PaperCrumple from "@/components/paper-crumple"
+import TechText from "@/components/tech-text"
+import { FTVSyncBrand } from "@/components/ftv-sync-brand"
+import { SiteFooter } from "@/components/site-footer"
+import { useAuth } from "@/contexts/auth-context"
+import styles from "./landing-page.module.css"
 
 export default function LandingPage() {
   const { isAuthenticated, isLoading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    // Only redirect to app if user is actually authenticated (not just has a token)
     if (!isLoading && isAuthenticated) {
-      router.push('/app/iranyitopult')
+      router.push("/app/iranyitopult")
     }
   }, [isAuthenticated, isLoading, router])
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-32 h-32 border-b-2 rounded-full animate-spin border-primary"></div>
+      <div className={styles.loading} role="status" aria-live="polite">
+        <span className={styles.loadingSpinner} aria-hidden="true" />
+        <span>Az FTV betöltése…</span>
       </div>
     )
   }
@@ -35,126 +44,221 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="flex flex-col transition-colors duration-500 min-h-dvh bg-background text-foreground">
-      <header role="banner" className="container flex items-center justify-between px-4 py-4 mx-auto sm:px-6 lg:px-8 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <Link href="/" className="flex items-center gap-3 text-2xl font-bold hover:opacity-80 transition-opacity cursor-pointer" aria-label="FTV főoldal">
-          <Clapperboard className="w-8 h-8 text-primary" aria-hidden="true" />
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span>FTV</span>
-            </div>
-            <span className="text-xs text-muted-foreground font-normal leading-none">Forgatásszervezési Platform</span>
-          </div>
-        </Link>
-        <div className="flex items-center gap-4">
-          <nav role="navigation" aria-label="Főnavigáció" className="hidden md:flex items-center gap-6 text-sm">
-            <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
-              Funkciók
-            </a>
-            <a href="#why-better" className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
-              Teljesítmény
-            </a>
-            <a href="#about" className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
-              Rólunk
-            </a>
-            <Link href="/changelog" className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
-              Változások
-            </Link>
-          </nav>
-          <Link
-            href="/login"
-            className="px-4 py-2 text-sm font-medium transition-colors bg-primary text-primary-foreground rounded-md hover:bg-primary/90 flex items-center gap-2 cursor-pointer"
-            aria-label="Bejelentkezés az alkalmazásba"
-          >
-            Bejelentkezés
+    <div className={styles.landing}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Link href="/" className={styles.brand} aria-label="FTV – főoldal">
+            <Clapperboard className={styles.brandIcon} strokeWidth={1.8} aria-hidden="true" />
+            <span className={styles.brandText}>
+              <strong>FTV</strong>
+              <small>Forgatásszervezési Platform</small>
+            </span>
           </Link>
+
+          <nav className={styles.desktopNav} aria-label="Főnavigáció">
+            <a href="#rendszer">A rendszer</a>
+            <a href="#ftv-sync">FTV Sync</a>
+            <Link href="/changelog">Változások</Link>
+          </nav>
+
+          <div className={styles.headerActions}>
+            <Link href="/login" className={styles.headerLogin}>
+              Belépés
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
+
+        <nav className={styles.mobileNav} aria-label="Főnavigáció">
+          <a href="#rendszer">A rendszer</a>
+          <a href="#ftv-sync">FTV Sync</a>
+          <Link href="/changelog">Változások</Link>
+        </nav>
       </header>
 
-      <main role="main" className="flex flex-col items-center justify-center px-4 text-center py-16 md:py-24 lg:py-32 relative">
-        <div className="absolute inset-0 bg-muted/30 -z-10" aria-hidden="true" />
-        <div className="space-y-6 max-w-4xl mx-auto">
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl">
-            <span
-              className="bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent text-shadow-3xl shadow-primary animate-slide-in-left"
-              style={{
-              animation: "slideInLeft 1.2s cubic-bezier(0.4,0,0.2,1) both"
-              }}
+      <section className={styles.hero} aria-labelledby="landing-title">
+        <div className={styles.heroGrid}>
+          <div className={styles.heroCopy}>
+            <h1
+              className={styles.heroTitle}
+              id="landing-title"
+              aria-label="A forgatás mögötti munka, egy helyen."
             >
-              Modern, gyors, egyszerű.
-            </span>
-            <style jsx>{`
-              @keyframes slideInLeft {
-              from { opacity: 0; transform: translateX(-48px); }
-              to { opacity: 1; transform: translateX(0); }
-              }
-            `}</style>
-            <style jsx>{`
-              @keyframes fadeIn {
-                from { opacity: 0; transform: translateY(24px); }
-                to { opacity: 1; transform: translateY(0); }
-              }
-            `}</style>
-          </h1>
-          <p className="text-lg md:text-xl lg:text-2xl text-muted-foreground leading-relaxed">
-            A zökkenőmentes forgatásszervezés és hiányzáskezelés digitális megoldása a Média Tagozat számára.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Link 
-              href="/login"
-              className="w-full sm:w-auto px-8 py-4 text-lg font-medium transition-all bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 hover:scale-105 flex items-center justify-center gap-3 shadow-lg hover:shadow-xl cursor-pointer"
-              aria-label="Kezdés - bejelentkezés az alkalmazásba"
-            >
-              Kezdés
-              <Clapperboard className="w-5 h-5" aria-hidden="true" />
-            </Link>
-            <a 
-              href="#features"
-              className="w-full sm:w-auto px-8 py-4 text-lg font-medium transition-all border-2 border-border rounded-xl hover:bg-accent hover:text-accent-foreground hover:scale-105 cursor-pointer"
-              aria-label="Tudj meg többet a platform funkciókról"
-            >
-              Tudj meg többet
-            </a>
+              <span className="sr-only">A forgatás mögötti munka, egy helyen.</span>
+              <span className={styles.heroTitleVisual} aria-hidden="true">
+                <span className={styles.techTitleLine}>
+                  <TechText
+                    text="A forgatás"
+                    align="left"
+                    fontSize={110}
+                    fontWeight={640}
+                    reveal="letter"
+                    specks={8}
+                    labels={false}
+                    draggable={false}
+                    sweep={false}
+                    intro="type"
+                  />
+                </span>
+                <span className={styles.techTitleLine}>
+                  <TechText
+                    text="mögötti munka,"
+                    align="left"
+                    fontSize={110}
+                    fontWeight={640}
+                    reveal="letter"
+                    specks={8}
+                    labels={false}
+                    draggable={false}
+                    sweep={false}
+                    intro="type"
+                  />
+                </span>
+                <span className={`${styles.techTitleLine} ${styles.heroAccent}`}>
+                  <TechText
+                    text="egy helyen."
+                    align="left"
+                    fontSize={110}
+                    fontWeight={640}
+                    reveal="letter"
+                    specks={8}
+                    labels={false}
+                    draggable={false}
+                    sweep={false}
+                    intro="type"
+                  />
+                </span>
+              </span>
+            </h1>
+
+            <p className={styles.heroDescription}>
+              Az FTV a forgatások tervezését, a beosztásokat, a stábokat és a
+              felszereléseket kapcsolja össze a Média Tagozat mindennapi
+              munkájában.
+            </p>
+
+            <div className={styles.heroActions}>
+              <Link href="/login" className={styles.primaryAction}>
+                Belépés az FTV-be
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <a href="#rendszer" className={styles.secondaryAction}>
+                Ismerd meg a rendszert
+                <ArrowDown size={16} aria-hidden="true" />
+              </a>
+            </div>
+
+            <p className={styles.accessNote}>
+              <LockKeyhole size={15} strokeWidth={1.8} aria-hidden="true" />
+              Zártkörű rendszer · nyilvános regisztráció nincs
+            </p>
+          </div>
+
+          <div className={styles.callSheetStage}>
+            <PaperCrumple
+              src="/images/ftv-call-sheet.svg"
+              alt="Az FTV forgatási adatlapjának mintája"
+              width={370}
+              height={500}
+              sceneHeight={520}
+              releaseBehavior="creased"
+              crumpleAmount={0.82}
+              crumpleDuration={0.55}
+              releaseDuration={0.4}
+              foldCount={6}
+              foldSharpness={0.6}
+              wrinkleDepth={0.65}
+              creaseStrength={0.18}
+              paperColor="#f4f0e8"
+              paperTexture={0.08}
+              detail={44}
+              draggable
+              returnToOrigin
+              className={styles.paperCrumple}
+              style={{ height: "clamp(390px, 45vw, 520px)" }}
+            />
+            <p className={styles.paperHint}>Tartsd nyomva a lapot.</p>
           </div>
         </div>
-      </main>
-
-      <section id="features" aria-labelledby="features-heading">
-        <h2 id="features-heading" className="sr-only">Funkciók</h2>
-        <FeaturesSection />
-      </section>
-      
-      {/* <section id="why-better" aria-labelledby="performance-heading">
-        <h2 id="performance-heading" className="sr-only">Teljesítmény összehasonlítás</h2>
-        <SpeedComparisonSection />
-      </section> */}
-      
-      <section id="about" aria-labelledby="about-heading">
-        <h2 id="about-heading" className="sr-only">Fejlesztőkről</h2>
-        <DevelopersSection />
       </section>
 
-      <aside role="complementary" aria-labelledby="access-info-heading" className="flex justify-center py-12">
-        <div className="max-w-3xl mx-4">
-          <div className="bg-background/50 border border-primary/20 rounded-xl p-8 shadow-sm">
-            <div className="flex items-start gap-4">
-              <div className="p-3 rounded-xl bg-primary/10 shrink-0" aria-hidden="true">
-                <Info className="w-6 h-6 text-primary" />
-              </div>
-              <div className="space-y-3">
-                <h3 id="access-info-heading" className="text-xl font-semibold tracking-tight">Zártkörű alkalmazás</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  A regisztráció nem lehetséges. Ez az alkalmazás kizárólag a 
-                  <span className="font-medium text-foreground"> Kőbányai Szent László Gimnázium Média Tagozata </span>
-                  számára készült.
-                </p>
-              </div>
+      <LandingStats />
+
+      <FeaturesSection />
+
+      <section className={styles.syncSection} id="ftv-sync" aria-labelledby="sync-title">
+        <div className={styles.syncPanel}>
+          <div className={styles.syncCopy}>
+            <div className={styles.syncBrandLabel}>
+              <FTVSyncBrand />
+              <span className={styles.syncBrandDivider} aria-hidden="true" />
+              <span className={styles.syncBrandContext}>FTV → Igazoláskezelő</span>
+            </div>
+            <h2 className={styles.syncTitle} id="sync-title">
+              Az igazolásokat az osztályfőnökök az Igazoláskezelőben kezelik.
+            </h2>
+            <p className={styles.syncDescription}>
+              Az FTV Sync csak olvasható API-n teszi elérhetővé az FTV
+              forgatásokhoz kapcsolódó hiányzásadatait az Igazoláskezelő számára.
+            </p>
+            <a
+              href="https://igazolas.szlg.info"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.externalLink}
+            >
+              Igazoláskezelő megnyitása
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </a>
+            <span className={styles.externalHost}>igazolas.szlg.info</span>
+          </div>
+
+          <div className={styles.syncDiagram} aria-hidden="true">
+            <div className={styles.syncNode}>
+              <span className={styles.syncNodeLabel}>FORRÁS</span>
+              <strong>FTV</strong>
+              <small>Forgatásokhoz kapcsolódó hiányzásadatok</small>
+            </div>
+            <ArrowRight className={styles.syncArrow} size={20} />
+            <div className={`${styles.syncNode} ${styles.syncNodeActive}`}>
+              <span className={styles.syncNodeLabel}>ADATKAPCSOLAT</span>
+              <strong>FTV Sync</strong>
+              <small>Csak olvasható hozzáférés</small>
+            </div>
+            <ArrowRight className={styles.syncArrow} size={20} />
+            <div className={styles.syncNode}>
+              <span className={styles.syncNodeLabel}>IGAZOLÁSI FELÜLET</span>
+              <strong className={styles.syncDestination}>
+                <Image
+                  src="/images/igazolas-icon.png"
+                  width={24}
+                  height={24}
+                  alt=""
+                />
+                Igazoláskezelő
+              </strong>
+              <small>Itt kezelik az igazolásokat</small>
             </div>
           </div>
         </div>
-      </aside>
+      </section>
 
-      <SecurityBadges />
+      <section className={styles.accessSection} aria-labelledby="access-title">
+        <div className={styles.accessPanel}>
+          <div className={styles.accessCopy}>
+            <h2 id="access-title">Belső használatra készült.</h2>
+            <p>
+              Az FTV a Kőbányai Szent László Gimnázium Média Tagozatának
+              zártkörű rendszere. Ha már van hozzáférésed, a saját fiókoddal
+              vagy SZLG+-szal tudsz belépni.
+            </p>
+          </div>
+          <Link href="/login" className={styles.accessAction}>
+            Belépés a rendszerbe
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
 
       <SiteFooter />
     </div>

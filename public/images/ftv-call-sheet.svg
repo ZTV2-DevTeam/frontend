@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1080" viewBox="0 0 800 1080" role="img" aria-labelledby="title desc">
+  <title id="title">FTV forgatási lap minta</title>
+  <desc id="desc">Üres forgatási adatlap a forgatás, időpont, helyszín, stáb és felszerelés adataihoz.</desc>
+  <rect width="800" height="1080" fill="#f4f0e8"/>
+  <rect x="30" y="30" width="740" height="1020" fill="none" stroke="#d7d0c3" stroke-width="2"/>
+
+  <g fill="#1c292d" font-family="Arial, Helvetica, sans-serif">
+    <text x="72" y="92" font-size="17" font-weight="700" letter-spacing="2.4">KŐBÁNYAI SZENT LÁSZLÓ GIMNÁZIUM</text>
+    <text x="72" y="122" font-size="14" letter-spacing="2.3" fill="#6e7775">MÉDIA TAGOZAT</text>
+    <text x="723" y="103" text-anchor="end" font-size="18" font-weight="700" letter-spacing="2">FTV / PRODUKCIÓ</text>
+  </g>
+  <line x1="72" y1="150" x2="728" y2="150" stroke="#1c292d" stroke-width="3"/>
+
+  <g font-family="Arial, Helvetica, sans-serif" fill="#1c292d">
+    <text x="72" y="212" font-size="43" font-weight="700" letter-spacing="-1.6">FORGATÁSI LAP</text>
+    <text x="728" y="208" text-anchor="end" font-size="13" font-weight="700" letter-spacing="1.7" fill="#6e7775">MINTA · ADATLAP</text>
+    <text x="74" y="246" font-size="15" fill="#6e7775">Forgatás adatai, résztvevők és szükséges erőforrások</text>
+  </g>
+  <line x1="72" y1="274" x2="728" y2="274" stroke="#c8c0b3" stroke-width="1.5"/>
+
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="74" y="316" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">FORGATÁS / PROJEKT NEVE</text>
+    <line x1="74" y1="348" x2="726" y2="348" stroke="#bcb5a9" stroke-width="1.5"/>
+
+    <text x="74" y="394" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">TÍPUS</text>
+    <text x="74" y="425" font-size="17" fill="#1c292d">KaCsa</text>
+    <circle cx="152" cy="419" r="2.5" fill="#929894"/>
+    <text x="170" y="425" font-size="17" fill="#1c292d">Rendes</text>
+    <circle cx="270" cy="419" r="2.5" fill="#929894"/>
+    <text x="289" y="425" font-size="17" fill="#1c292d">Rendezvény</text>
+    <circle cx="409" cy="419" r="2.5" fill="#929894"/>
+    <text x="428" y="425" font-size="17" fill="#1c292d">Egyéb</text>
+    <line x1="74" y1="449" x2="726" y2="449" stroke="#bcb5a9" stroke-width="1.5"/>
+
+    <text x="74" y="495" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">IDŐPONT</text>
+    <text x="74" y="526" font-size="15" fill="#1c292d">Dátum</text>
+    <line x1="130" y1="530" x2="320" y2="530" stroke="#bcb5a9" stroke-width="1.5"/>
+    <text x="363" y="526" font-size="15" fill="#1c292d">Kezdés</text>
+    <line x1="424" y1="530" x2="535" y2="530" stroke="#bcb5a9" stroke-width="1.5"/>
+    <text x="568" y="526" font-size="15" fill="#1c292d">Befejezés</text>
+    <line x1="655" y1="530" x2="726" y2="530" stroke="#bcb5a9" stroke-width="1.5"/>
+    <line x1="74" y1="556" x2="726" y2="556" stroke="#bcb5a9" stroke-width="1.5"/>
+
+    <text x="74" y="602" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">HELYSZÍN / PARTNER</text>
+    <line x1="74" y1="635" x2="726" y2="635" stroke="#bcb5a9" stroke-width="1.5"/>
+    <text x="74" y="681" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">KAPCSOLATTARTÓ</text>
+    <line x1="74" y1="714" x2="726" y2="714" stroke="#bcb5a9" stroke-width="1.5"/>
+
+    <text x="74" y="760" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">STÁB / BEOSZTÁS</text>
+    <text x="74" y="792" font-size="15" fill="#1c292d">Résztvevők és szerepkörök</text>
+    <line x1="74" y1="811" x2="726" y2="811" stroke="#bcb5a9" stroke-width="1.5"/>
+
+    <text x="74" y="857" font-size="12" font-weight="700" letter-spacing="1.7" fill="#65706e">FELSZERELÉS</text>
+    <text x="74" y="889" font-size="15" fill="#1c292d">Eszközök és foglaltság</text>
+    <line x1="74" y1="908" x2="726" y2="908" stroke="#bcb5a9" stroke-width="1.5"/>
+  </g>
+
+  <rect x="72" y="940" width="656" height="76" rx="3" fill="#e9e4da"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="92" y="970" font-size="12" font-weight="700" letter-spacing="1.5" fill="#65706e">FORGATÁSHOZ KAPCSOLÓDÓ HIÁNYZÁSADATOK</text>
+    <text x="92" y="997" font-size="14" fill="#1c292d">FTV Sync</text>
+    <path d="M174 992h54m-8-7 8 7-8 7" fill="none" stroke="#65706e" stroke-width="1.5"/>
+    <text x="245" y="997" font-size="14" fill="#1c292d">Igazoláskezelő</text>
+    <text x="708" y="997" text-anchor="end" font-size="11" fill="#65706e">CSAK OLVASHATÓ ADATKAPCSOLAT</text>
+  </g>
+</svg>

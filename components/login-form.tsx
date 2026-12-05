@@ -269,7 +269,7 @@ export function LoginForm({
         </CardContent>
       </Card>
       <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
-        A folytatásra kattintva elfogadod a <a href="/terms-of-service" className="cursor-pointer" aria-label="Felhasználási feltételek megnyitása">Felhasználási feltételeket</a> és az <a href="/privacy-policy" className="cursor-pointer" aria-label="Adatvédelmi szabályzat megnyitása">Adatvédelmi szabályzatot</a>. A weboldal nem-követő sütiket használ, melyek elengedhetetlenek a weboldal működéséhez.
+        A folytatásra kattintva elfogadod a <a href="https://sso.szlg.info/aszf" target="_blank" rel="noopener noreferrer" className="cursor-pointer" aria-label="ÁSZF megnyitása az SZLG+ felületén">Felhasználási feltételeket</a> és az <a href="https://sso.szlg.info/adatvedelem" target="_blank" rel="noopener noreferrer" className="cursor-pointer" aria-label="Adatvédelmi tájékoztató megnyitása az SZLG+ felületén">Adatvédelmi szabályzatot</a>. A weboldal nem-követő sütiket használ, melyek elengedhetetlenek a weboldal működéséhez.
       </div>
     </div>
   )
