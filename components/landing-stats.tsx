@@ -10,7 +10,6 @@ interface PublicStats {
   reported_tavollet_count: number
   active_student_count: number
   generated_absence_count: number
-  excused_absence_count: number
 }
 
 function daysSinceLaunch(now = new Date()) {
@@ -36,7 +35,6 @@ function isPublicStats(value: unknown): value is PublicStats {
     "reported_tavollet_count",
     "active_student_count",
     "generated_absence_count",
-    "excused_absence_count",
   ].every((key) => {
     const count = (value as Record<string, unknown>)[key]
     return typeof count === "number" && Number.isSafeInteger(count) && count >= 0
@@ -48,7 +46,6 @@ const metricDefinitions = [
   { key: "reported_tavollet_count", label: "előre bejelentett távollét" },
   { key: "active_student_count", label: "aktív diák" },
   { key: "generated_absence_count", label: "forgatás miatt rögzített hiányzás" },
-  { key: "excused_absence_count", label: "osztályfőnök által igazolt hiányzás" },
 ] as const
 
 export function LandingStats() {
@@ -95,13 +92,11 @@ export function LandingStats() {
       <div className={styles.statsGrid}>
         <article className={`${styles.statItem} ${styles.launchStat}`}>
           <div className={styles.statValue}>
-            {launchDays === null ? (
-              <span aria-label="Betöltés">—</span>
-            ) : (
+            <span className={styles.counterSlot} aria-hidden={launchDays === null}>
               <Counter
-                value={launchDays}
+                value={launchDays ?? 0}
                 locale="hu-HU"
-                suffix=" napja"
+                suffix={<span className={styles.statSuffix}> napja</span>}
                 fontSize="clamp(2rem, 3.2vw, 2.8rem)"
                 fontWeight={650}
                 textColor="var(--primary)"
@@ -111,7 +106,8 @@ export function LandingStats() {
                 intro={false}
                 motionBlur={false}
               />
-            )}
+            </span>
+            {launchDays === null && <span aria-label="Betöltés">—</span>}
           </div>
           <p className={styles.statLabel}>a Média Tagozat szolgálatában</p>
           <time className={styles.statDetail} dateTime="2025-09-25">
@@ -125,11 +121,9 @@ export function LandingStats() {
           return (
             <article className={styles.statItem} key={key}>
               <div className={styles.statValue}>
-                {value === undefined ? (
-                  <span aria-label="Nem érhető el">—</span>
-                ) : (
+                <span className={styles.counterSlot} aria-hidden={value === undefined}>
                   <Counter
-                    value={value}
+                    value={value ?? 0}
                     locale="hu-HU"
                     fontSize="clamp(1.7rem, 2.7vw, 2.35rem)"
                     fontWeight={620}
@@ -139,17 +133,14 @@ export function LandingStats() {
                     intro={false}
                     motionBlur={false}
                   />
-                )}
+                </span>
+                {value === undefined && <span aria-label="Nem érhető el">—</span>}
               </div>
               <p className={styles.statLabel}>{label}</p>
             </article>
           )
         })}
       </div>
-      <p className={styles.statsNote}>
-        Az adatok összesítettek. Az igazolt hiányzást az osztályfőnök jelöli;
-        az FTV a forgatás miatt keletkező hiányzást rögzíti.
-      </p>
     </section>
   )
 }
