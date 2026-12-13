@@ -28,9 +28,11 @@ import {
   ChevronDown,
   ChevronUp,
   Type,
-  Calendar as CalendarSort
+  Calendar as CalendarSort,
+  Printer
 } from "lucide-react"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 import { DuckIcon } from "@/components/icons/duck-icon"
 import {
   DropdownMenu,
@@ -51,6 +53,7 @@ import { ForgatásokLoading } from "@/components/forgatasok-loading"
 import { useTanev } from "@/contexts/tanev-context"
 import { TanevSection } from "@/components/archived-tanev"
 import { formatSessionDateRange, formatSessionTimeRange } from "@/lib/format-session-date"
+import { printCrewRoster } from "@/lib/crew-roster-print"
 
 type CrewMember = {
   id: number
@@ -225,6 +228,37 @@ export default function KacsaOsszejatszasokPage() {
     return session.equipment_details || []
   }
 
+  const handleExportRoster = (session: ForgatSchema, crewMembers: CrewMember[], stabName?: string) => {
+    const membersByUserId = new Map<number, CrewMember>()
+    crewMembers.forEach((member) => {
+      const existingMember = membersByUserId.get(member.id)
+      if (existingMember) {
+        existingMember.role = [...new Set([...existingMember.role.split(', '), member.role])].join(', ')
+      } else {
+        membersByUserId.set(member.id, { ...member })
+      }
+    })
+
+    const opened = printCrewRoster({
+      sessionName: session.name,
+      date: formatSessionDateRange(session),
+      time: formatSessionTimeRange(session),
+      location: session.location?.name || 'Helyszín nincs megadva',
+      stabName,
+      members: [...membersByUserId.values()]
+        .sort((a, b) => a.name.localeCompare(b.name, 'hu'))
+        .map((member) => ({
+          name: member.name,
+          role: member.role,
+          className: member.class,
+        })),
+    })
+
+    if (!opened) {
+      toast.error('A böngésző letiltotta a nyomtatási ablakot. Engedélyezd az előugró ablakokat, majd próbáld újra.')
+    }
+  }
+
   // Helper function to check if an event is in the past
   const isEventPast = useCallback((dateStr: string): boolean => {
     const eventDate = new Date(dateStr)
@@ -327,7 +361,8 @@ export default function KacsaOsszejatszasokPage() {
     const crewData = getSessionCrewData(session.id)
 
     return (
-      <Link href={`/app/forgatasok/${session.id}`} className="block">
+      <div className="relative h-full">
+      <Link href={`/app/forgatasok/${session.id}`} className="block h-full">
         <Card
           className={`border-border/50 backdrop-blur-sm hover:bg-card/80 transition-all duration-200 hover:scale-[1.02] cursor-pointer h-full ${
             isUserInvolved
@@ -335,7 +370,7 @@ export default function KacsaOsszejatszasokPage() {
               : "bg-card/50"
           }`}
         >
-          <CardContent className="p-4 h-full flex flex-col">
+          <CardContent className="p-4 pb-14 h-full flex flex-col">
             {/* Header */}
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-2">
@@ -466,6 +501,24 @@ export default function KacsaOsszejatszasokPage() {
           </CardContent>
         </Card>
       </Link>
+      {session.type === "kacsa" && crewData.crewMembers.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Stáblista nyomtatása: ${session.name}`}
+          title="Nyomtatás vagy mentés PDF-ként"
+          onClick={(event) => {
+            event.stopPropagation()
+            handleExportRoster(session, crewData.crewMembers, crewData.assignmentStab?.name)
+          }}
+          className="absolute bottom-3 right-3 z-10 h-8 gap-1 bg-background/95 px-2 text-xs"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          Stáblista / PDF
+        </Button>
+      )}
+      </div>
     )
   }
 
@@ -476,6 +529,7 @@ export default function KacsaOsszejatszasokPage() {
     const crewData = getSessionCrewData(session.id)
 
     return (
+      <div className="relative">
       <Link href={`/app/forgatasok/${session.id}`} className="block">
         <Card
           className={`border-border/50 backdrop-blur-sm hover:bg-card/80 transition-all duration-200 hover:scale-[1.01] cursor-pointer ${
@@ -484,7 +538,7 @@ export default function KacsaOsszejatszasokPage() {
               : "bg-card/50"
           }`}
         >
-          <CardContent className="p-4">
+          <CardContent className="p-4 pb-14">
             <div className="flex items-start gap-4">
               {/* Icon */}
               <TypeIcon
@@ -616,6 +670,24 @@ export default function KacsaOsszejatszasokPage() {
           </CardContent>
         </Card>
       </Link>
+      {session.type === "kacsa" && crewData.crewMembers.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Stáblista nyomtatása: ${session.name}`}
+          title="Nyomtatás vagy mentés PDF-ként"
+          onClick={(event) => {
+            event.stopPropagation()
+            handleExportRoster(session, crewData.crewMembers, crewData.assignmentStab?.name)
+          }}
+          className="absolute bottom-3 right-3 z-10 h-8 gap-1 bg-background/95 px-2 text-xs"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          Stáblista / PDF
+        </Button>
+      )}
+      </div>
     )
   }
 

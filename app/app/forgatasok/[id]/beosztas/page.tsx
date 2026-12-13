@@ -7,7 +7,7 @@ import { useApiQuery, useApiMutation } from "@/lib/api-helpers"
 import { apiClient } from "@/lib/api"
 import { useAuth } from "@/contexts/auth-context"
 import { usePermissions } from "@/contexts/permissions-context"
-import type { SzerepkorSchema, BeosztasWithAvailabilitySchema, EquipmentSchema, EquipmentTipusSchema, EquipmentOverviewSchema } from "@/lib/types"
+import type { SzerepkorSchema, BeosztasWithAvailabilitySchema, EquipmentSchema, EquipmentTipusSchema, EquipmentOverviewSchema, UserAvailabilitySchema } from "@/lib/types"
 import { ApiErrorBoundary } from "@/components/api-error-boundary"
 import { ApiErrorFallback } from "@/components/api-error-fallback"
 import { StabBadge, UserStabBadge } from "@/components/stab-badge"
@@ -86,6 +86,49 @@ const formatTime = (timeStr: string) => {
   }
 }
 
+const formatAvailabilityConflict = (conflict: UserAvailabilitySchema['conflicts'][number]) => {
+  if (conflict.type === 'vacation') {
+    const startDate = conflict.start_date?.split('T')[0]
+    const endDate = conflict.end_date?.split('T')[0]
+    const dateRange = startDate && endDate
+      ? ` (${new Date(`${startDate}T00:00:00`).toLocaleDateString('hu-HU')} - ${new Date(`${endDate}T00:00:00`).toLocaleDateString('hu-HU')})`
+      : ''
+    return `Távollét: ${conflict.reason || 'Elfogadott távollét'}${dateRange}`
+  }
+
+  if (conflict.type === 'other_assignment') {
+    const date = conflict.date
+      ? new Date(`${conflict.date}T00:00:00`).toLocaleDateString('hu-HU')
+      : ''
+    const time = conflict.time_from && conflict.time_to
+      ? ` ${conflict.time_from.slice(0, 5)}-${conflict.time_to.slice(0, 5)}`
+      : ''
+    return `Már beosztva: ${conflict.forgatas_name || conflict.description || 'másik forgatás'}${date ? ` (${date}${time})` : ''}`
+  }
+
+  if (conflict.type === 'radio_session') {
+    const date = conflict.date
+      ? new Date(`${conflict.date}T00:00:00`).toLocaleDateString('hu-HU')
+      : ''
+    const time = conflict.time_from && conflict.time_to
+      ? ` ${conflict.time_from.slice(0, 5)}-${conflict.time_to.slice(0, 5)}`
+      : ''
+    return `${conflict.radio_stab || conflict.description || 'Rádiós összejátszás'}${date ? ` (${date}${time})` : ''}`
+  }
+
+  return conflict.description || conflict.reason || 'Egyéb ütközés'
+}
+
+type AvailabilityStatus = {
+  status: 'available' | 'vacation' | 'assignment' | 'radio' | 'other'
+  label: string
+  message: string
+  icon: string
+  color: string
+  badgeClass: string
+  alertClass: string
+}
+
 interface CrewMember {
   id: number
   name: string
@@ -112,9 +155,10 @@ const AvailabilityIndicator = ({ userId, availabilityData, showInEditMode = fals
   const userAvailable = availabilityData.users_available?.find((u) => u.user.id === userId)
   const userOnVacation = availabilityData.users_on_vacation?.find((u) => u.user.id === userId)
   const userWithRadio = availabilityData.users_with_radio_session?.find((u) => u.user.id === userId)
+  const userWithOtherAssignment = availabilityData.users_with_other_assignment?.find((u) => u.user.id === userId)
 
   // Check for conflicts in available users too
-  const conflicts = userOnVacation?.availability?.conflicts || userWithRadio?.availability?.conflicts || userAvailable?.availability?.conflicts || []
+  const conflicts = userOnVacation?.availability?.conflicts || userWithOtherAssignment?.availability?.conflicts || userWithRadio?.availability?.conflicts || userAvailable?.availability?.conflicts || []
   const hasConflicts = conflicts.length > 0
 
   if (userOnVacation) {
@@ -126,6 +170,17 @@ const AvailabilityIndicator = ({ userId, availabilityData, showInEditMode = fals
       <div className={`flex items-center gap-1 ${showInEditMode ? 'px-2 py-1 rounded-md bg-orange-500/10 border border-orange-500/20' : ''}`} title={tooltipText}>
         <AlertCircle className="h-4 w-4 text-orange-500" />
         <span className="text-xs font-medium text-orange-600">Távollét</span>
+      </div>
+    )
+  }
+
+  if (userWithOtherAssignment) {
+    const assignmentConflict = conflicts.find((c) => c.type === 'other_assignment')
+    const tooltipText = assignmentConflict?.description || 'Már beosztva egy másik, azonos napi forgatásra'
+    return (
+      <div className={`flex items-center gap-1 ${showInEditMode ? 'px-2 py-1 rounded-md bg-red-500/10 border border-red-500/30' : ''}`} title={tooltipText}>
+        <AlertCircle className="h-4 w-4 text-red-500" />
+        <span className="text-xs font-medium text-red-600">Már beosztva</span>
       </div>
     )
   }
@@ -248,7 +303,11 @@ export default function BeosztasDetailPage({ params }: PageProps) {
   const { data: userStats, loading: userStatsLoading } = userStatsQuery
   const { data: allEquipment = [], loading: equipmentLoading } = equipmentQuery
   const { data: equipmentTypes = [], loading: equipmentTypesLoading } = equipmentTypesQuery
-  const { data: equipmentAvailability = [], loading: equipmentAvailabilityLoading } = equipmentAvailabilityQuery
+  const {
+    data: equipmentAvailability = [],
+    loading: equipmentAvailabilityLoading,
+    error: equipmentAvailabilityError,
+  } = equipmentAvailabilityQuery
 
   // Get absences for finalized assignments (after data is available)
   const absencesQuery = useApiQuery(
@@ -260,6 +319,27 @@ export default function BeosztasDetailPage({ params }: PageProps) {
   )
 
   const { data: absences = [], loading: absencesLoading } = absencesQuery
+
+  // Load availability for the full candidate list only when the add-member dialog opens.
+  const candidateAvailabilityQuery = useApiQuery(
+    () => {
+      if (!isAuthenticated || !showAddMemberDialog || !session?.id) return Promise.resolve([])
+      return apiClient.getFilmingUsersAvailability(session.id)
+    },
+    [isAuthenticated, showAddMemberDialog, session?.id]
+  )
+
+  const {
+    data: candidateAvailabilityData,
+    loading: candidateAvailabilityLoading,
+    error: candidateAvailabilityError,
+  } = candidateAvailabilityQuery
+  const candidateAvailability = useMemo(() => candidateAvailabilityData ?? [], [candidateAvailabilityData])
+
+  const candidateAvailabilityById = useMemo(
+    () => new Map(candidateAvailability.map((availability) => [availability.user_id, availability])),
+    [candidateAvailability]
+  )
 
   // Mutations for marking assignment as done/draft
   const markAsDoneMutation = useApiMutation(
@@ -487,46 +567,91 @@ export default function BeosztasDetailPage({ params }: PageProps) {
     )
   }, [allUsers])
 
-  // Get availability status for a user
-  const getUserAvailabilityStatus = (userId: number) => {
+  const getAvailabilityForUser = (userId: number): UserAvailabilitySchema | null => {
+    const candidateAvailability = candidateAvailabilityError ? null : candidateAvailabilityById.get(userId)
+    if (candidateAvailability) return candidateAvailability
     if (!availabilityData) return null
 
-    const userOnVacation = availabilityData.users_on_vacation?.find((u) => u.user.id === userId)
-    const userWithRadio = availabilityData.users_with_radio_session?.find((u) => u.user.id === userId)
-    const userAvailable = availabilityData.users_available?.find((u) => u.user.id === userId)
+    const assignedUserGroups = [
+      availabilityData.users_on_vacation,
+      availabilityData.users_with_radio_session,
+      availabilityData.users_with_other_assignment || [],
+      availabilityData.users_available,
+    ]
 
-    if (userOnVacation) {
-      const conflicts = userOnVacation.availability?.conflicts || []
-      const vacationConflict = conflicts.find((c) => c.type === 'vacation')
+    for (const group of assignedUserGroups) {
+      const assignedUser = group?.find((entry) => entry.user.id === userId)
+      if (assignedUser?.availability) return assignedUser.availability
+    }
+
+    return null
+  }
+
+  // Get availability status for a candidate or an already-assigned crew member.
+  const getUserAvailabilityStatus = (userId: number): AvailabilityStatus | null => {
+    const availability = getAvailabilityForUser(userId)
+    if (!availability) return null
+
+    const conflicts = availability.conflicts || []
+    const message = conflicts.map(formatAvailabilityConflict).join('\n')
+
+    if (availability.is_on_vacation || conflicts.some((conflict) => conflict.type === 'vacation')) {
       return {
-        status: 'vacation' as const,
-        message: vacationConflict && vacationConflict.start_date && vacationConflict.end_date
-          ? `Távollét: ${vacationConflict.reason || 'Nincs indok'} (${new Date(vacationConflict.start_date).toLocaleDateString('hu-HU')} - ${new Date(vacationConflict.end_date).toLocaleDateString('hu-HU')})`
-          : 'Távollét',
+        status: 'vacation',
+        label: 'Távollét',
+        message: message || 'Elfogadott távollét erre az időpontra',
         icon: '🏖️',
-        color: 'text-orange-600'
+        color: 'text-orange-600',
+        badgeClass: 'bg-orange-500/10 text-orange-600',
+        alertClass: 'bg-orange-500/10 border-orange-500/20',
       }
     }
 
-    if (userWithRadio) {
-      const conflicts = userWithRadio.availability?.conflicts || []
-      const radioConflict = conflicts.find((c) => c.type === 'radio_session')
+    if (availability.has_other_assignment || conflicts.some((conflict) => conflict.type === 'other_assignment')) {
       return {
-        status: 'radio' as const,
-        message: radioConflict
-          ? `Rádiós: ${radioConflict.radio_stab || ''} (${radioConflict.date} ${radioConflict.time_from}-${radioConflict.time_to})`
-          : 'Rádiós összejátszás',
+        status: 'assignment',
+        label: 'Már beosztva',
+        message: message || 'Már szerepel egy másik, erre a napra eső beosztásban',
+        icon: '🎬',
+        color: 'text-red-600',
+        badgeClass: 'bg-red-500/10 text-red-600',
+        alertClass: 'bg-red-500/10 border-red-500/20',
+      }
+    }
+
+    if (availability.has_radio_session || conflicts.some((conflict) => conflict.type === 'radio_session')) {
+      return {
+        status: 'radio',
+        label: 'Rádiós',
+        message: message || 'Rádiós összejátszás ütközik ezzel az időponttal',
         icon: '📻',
-        color: 'text-blue-600'
+        color: 'text-blue-600',
+        badgeClass: 'bg-blue-500/10 text-blue-600',
+        alertClass: 'bg-blue-500/10 border-blue-500/20',
       }
     }
 
-    if (userAvailable) {
+    if (!availability.is_available && conflicts.length > 0) {
       return {
-        status: 'available' as const,
+        status: 'other',
+        label: 'Ütközés',
+        message,
+        icon: '⚠️',
+        color: 'text-purple-600',
+        badgeClass: 'bg-purple-500/10 text-purple-600',
+        alertClass: 'bg-purple-500/10 border-purple-500/20',
+      }
+    }
+
+    if (availability.is_available) {
+      return {
+        status: 'available',
+        label: 'Elérhető',
         message: 'Elérhető',
         icon: '✅',
-        color: 'text-green-600'
+        color: 'text-green-600',
+        badgeClass: 'bg-green-500/10 text-green-600',
+        alertClass: 'bg-green-500/10 border-green-500/20',
       }
     }
 
@@ -570,61 +695,43 @@ export default function BeosztasDetailPage({ params }: PageProps) {
 
   // Helper function to check user availability when adding
   const checkUserAvailabilityForAdd = async (userId: number) => {
-    if (!availabilityData || !assignment?.forgatas) {
-      return { hasConflict: false, message: '' }
+    if (!assignment?.forgatas) {
+      return { hasConflict: false, message: '', verificationFailed: false }
     }
 
-    // Check existing availability data if user is already there
-    const existingOnVacation = availabilityData.users_on_vacation?.find(u => u.user.id === userId)
-    const existingWithRadio = availabilityData.users_with_radio_session?.find(u => u.user.id === userId)
-    
-    if (existingOnVacation) {
-      const conflicts = existingOnVacation.availability?.conflicts || []
-      const vacationConflict = conflicts.find((c) => c.type === 'vacation')
-      return {
-        hasConflict: true,
-        message: vacationConflict && vacationConflict.start_date && vacationConflict.end_date
-          ? `Távollét: ${vacationConflict.reason}\n${new Date(vacationConflict.start_date).toLocaleDateString('hu-HU')} - ${new Date(vacationConflict.end_date).toLocaleDateString('hu-HU')}` 
-          : 'A felhasználó távol lesz'
-      }
-    }
-    
-    if (existingWithRadio) {
-      const conflicts = existingWithRadio.availability?.conflicts || []
-      const radioConflict = conflicts.find((c) => c.type === 'radio_session')
-      return {
-        hasConflict: true,
-        message: radioConflict ?
-          `Rádiós összejátszás: ${radioConflict.radio_stab}\n${radioConflict.date} ${radioConflict.time_from} - ${radioConflict.time_to}` :
-          'A felhasználó rádiós összejátszáson vesz részt'
-      }
-    }
+    try {
+      const availability = getAvailabilityForUser(userId) ||
+        (await apiClient.checkUserAvailabilityForForgatas(userId, assignment.forgatas.id)).availability
+      const conflicts = availability.conflicts || []
 
-    // For users not in the current availability data, we could call the API to check
-    // but for simplicity, we'll assume no conflict
-    return { hasConflict: false, message: '' }
+      return {
+        hasConflict: !availability.is_available || conflicts.length > 0,
+        message: conflicts.map(formatAvailabilityConflict).join('\n') || 'Ütközés észlelve',
+        verificationFailed: false,
+      }
+    } catch (error) {
+      console.error('Failed to check user availability:', error)
+      return {
+        hasConflict: true,
+        message: 'Az elérhetőség ellenőrzése nem sikerült. Biztonságból a tag hozzáadása most nem lehetséges.',
+        verificationFailed: true,
+      }
+    }
   }
 
   const handleSaveChanges = async (finalize = true) => {
     if (!assignment?.id || !isEditMode) return
     
-    // Check for conflicts before saving
-    const membersWithConflicts = editedCrew.filter(member => {
-      const userOnVacation = availabilityData?.users_on_vacation?.find((u) => u.user.id === member.id)
-      const userWithRadio = availabilityData?.users_with_radio_session?.find((u) => u.user.id === member.id)
-      return userOnVacation || userWithRadio
+    // Check for absence, radio-session, and same-day assignment conflicts before saving.
+    const membersWithConflicts = editedCrew.filter((member) => {
+      const availability = getAvailabilityForUser(member.id)
+      return availability && (!availability.is_available || availability.conflicts.length > 0)
     })
-    
+
     if (membersWithConflicts.length > 0) {
-      const conflictDetails = membersWithConflicts.map(m => {
-        const userOnVacation = availabilityData?.users_on_vacation?.find((u) => u.user.id === m.id)
-        const userWithRadio = availabilityData?.users_with_radio_session?.find((u) => u.user.id === m.id)
-        
-        let conflictType = ''
-        if (userOnVacation) conflictType = 'Távollét'
-        else if (userWithRadio) conflictType = 'Rádiós összejátszás'
-        
-        return `${m.name} - ${conflictType}`
+      const conflictDetails = membersWithConflicts.map((member) => {
+        const status = getUserAvailabilityStatus(member.id)
+        return `${member.name} - ${status?.label || 'Ütközés'}${status?.message ? `\n${status.message}` : ''}`
       }).join('\n')
       
       // Show confirmation and wait for user response
@@ -700,6 +807,11 @@ export default function BeosztasDetailPage({ params }: PageProps) {
 
     // Check if user has conflicts
     const userConflicts = await checkUserAvailabilityForAdd(userId)
+    if (userConflicts.verificationFailed) {
+      toast.error(userConflicts.message)
+      return
+    }
+
     if (userConflicts.hasConflict) {
       const confirmed = await new Promise<boolean>((resolve) => {
         setConfirmDialog({
@@ -885,14 +997,6 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                   {isEditMode ? (
                     <>
-                      <Button onClick={() => handleSaveChanges(true)} disabled={updateAssignmentMutation.loading} className="w-full sm:w-auto">
-                        {updateAssignmentMutation.loading ? (
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        ) : (
-                          <CheckCircle className="h-4 w-4 mr-2" />
-                        )}
-                        Mentés és Véglegesítés
-                      </Button>
                       <Button variant="secondary" onClick={() => handleSaveChanges(false)} disabled={updateAssignmentMutation.loading} className="w-full sm:w-auto">
                         {updateAssignmentMutation.loading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                         Mentés
@@ -921,6 +1025,14 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                       }} className="w-full sm:w-auto">
                         <X className="h-4 w-4 mr-2" />
                         Mégse
+                      </Button>
+                      <Button onClick={() => handleSaveChanges(true)} disabled={updateAssignmentMutation.loading} className="w-full sm:w-auto bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500">
+                        {updateAssignmentMutation.loading ? (
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        ) : (
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                        )}
+                        Mentés és Véglegesítés
                       </Button>
                     </>
                   ) : (
@@ -1200,22 +1312,13 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                         </div>
                         {isEditMode && !assignment.kesz && (
                           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <Button 
-                              size="sm" 
-                              variant="default"
-                              onClick={() => handleSaveChanges(true)}
-                              disabled={updateAssignmentMutation.loading}
-                              className="w-full sm:w-auto text-xs sm:text-sm"
-                            >
-                              {updateAssignmentMutation.loading ? (
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                              ) : (
-                                <CheckCircle className="h-4 w-4 mr-2" />
-                              )}
-                              Mentés és Véglegesítés
+                            <Button size="sm" onClick={() => setShowAddMemberDialog(true)} className="w-full sm:w-auto text-xs sm:text-sm">
+                              <UserPlus className="h-4 w-4 mr-2" />
+                              <span className="hidden sm:inline">Új tag hozzáadása</span>
+                              <span className="sm:hidden">Hozzáadás</span>
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="secondary"
                               onClick={() => handleSaveChanges(false)}
                               disabled={updateAssignmentMutation.loading}
@@ -1224,8 +1327,8 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                               {updateAssignmentMutation.loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                               Mentés
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="ghost"
                               onClick={() => {
                                 if (hasUnsavedCrewChanges) {
@@ -1251,10 +1354,19 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                               <X className="h-4 w-4 mr-2" />
                               Mégse
                             </Button>
-                            <Button size="sm" onClick={() => setShowAddMemberDialog(true)} className="w-full sm:w-auto text-xs sm:text-sm">
-                              <UserPlus className="h-4 w-4 mr-2" />
-                              <span className="hidden sm:inline">Új tag hozzáadása</span>
-                              <span className="sm:hidden">Hozzáadás</span>
+                            <Button
+                              size="sm"
+                              variant="default"
+                              onClick={() => handleSaveChanges(true)}
+                              disabled={updateAssignmentMutation.loading}
+                              className="w-full sm:w-auto bg-emerald-600 text-xs text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 sm:text-sm"
+                            >
+                              {updateAssignmentMutation.loading ? (
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              ) : (
+                                <CheckCircle className="h-4 w-4 mr-2" />
+                              )}
+                              Mentés és Véglegesítés
                             </Button>
                           </div>
                         )}
@@ -1307,8 +1419,9 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                       {/* Conflict Warning Panel in Edit Mode */}
                       {isEditMode && availabilityData && (
                         <>
-                          {(availabilityData.users_on_vacation.length > 0 || 
-                            availabilityData.users_with_radio_session.length > 0) && (
+                          {(availabilityData.users_on_vacation.length > 0 ||
+                            availabilityData.users_with_radio_session.length > 0 ||
+                            (availabilityData.users_with_other_assignment?.length || 0) > 0) && (
                             <div className="p-4 rounded-lg bg-orange-500/10 border border-orange-500/20">
                               <div className="flex items-start gap-3">
                                 <AlertCircle className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
@@ -1324,6 +1437,11 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                                   {availabilityData.users_with_radio_session.length > 0 && (
                                     <div className="text-sm text-muted-foreground">
                                       <span className="font-medium text-red-600">{availabilityData.users_with_radio_session.length}</span> fő rádiós összejátszás miatt
+                                    </div>
+                                  )}
+                                  {!!availabilityData.users_with_other_assignment?.length && (
+                                    <div className="text-sm text-muted-foreground">
+                                      <span className="font-medium text-red-600">{availabilityData.users_with_other_assignment.length}</span> fő korábbi, azonos napi beosztás miatt
                                     </div>
                                   )}
                                   <p className="text-xs text-muted-foreground">
@@ -1390,43 +1508,17 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                                             <p><span className="font-medium">Osztály:</span> {member.class}</p>
                                             {member.stab && <p><span className="font-medium">Stáb:</span> {member.stab}</p>}
                                             {(() => {
-                                              const userOnVacation = availabilityData?.users_on_vacation?.find(u => u.user.id === member.id)
-                                              const userWithRadio = availabilityData?.users_with_radio_session?.find(u => u.user.id === member.id)
-                                              const conflicts = userOnVacation?.availability?.conflicts || userWithRadio?.availability?.conflicts || []
-                                              const vacationConflict = conflicts.find(c => c.type === 'vacation')
-                                              const radioConflict = conflicts.find(c => c.type === 'radio_session')
-                                              
-                                              if (vacationConflict) {
-                                                return (
-                                                  <div className="pt-2 border-t">
-                                                    <p className="font-medium text-orange-600">⚠ Távollét</p>
-                                                    <p className="text-muted-foreground">
-                                                      {vacationConflict.start_date} - {vacationConflict.end_date}
-                                                    </p>
-                                                    {vacationConflict.reason && (
-                                                      <p className="text-muted-foreground">Indok: {vacationConflict.reason}</p>
-                                                    )}
-                                                  </div>
-                                                )
-                                              }
-                                              
-                                              if (radioConflict) {
-                                                return (
-                                                  <div className="pt-2 border-t">
-                                                    <p className="font-medium text-orange-600">⚠ Rádiós összejátszás</p>
-                                                    <p className="text-muted-foreground">
-                                                      {radioConflict.date} {radioConflict.time_from} - {radioConflict.time_to}
-                                                    </p>
-                                                    {radioConflict.radio_stab && (
-                                                      <p className="text-muted-foreground">Stáb: {radioConflict.radio_stab}</p>
-                                                    )}
-                                                  </div>
-                                                )
-                                              }
-                                              
+                                              const availabilityStatus = getUserAvailabilityStatus(member.id)
                                               return (
                                                 <div className="pt-2 border-t">
-                                                  <p className="font-medium text-green-600">✓ Elérhető</p>
+                                                  <p className={`font-medium ${availabilityStatus?.color || 'text-muted-foreground'}`}>
+                                                    {availabilityStatus ? `${availabilityStatus.icon} ${availabilityStatus.label}` : 'Elérhetőség nem ellenőrizhető'}
+                                                  </p>
+                                                  {availabilityStatus && availabilityStatus.status !== 'available' && (
+                                                    <p className="text-muted-foreground whitespace-pre-line">
+                                                      {availabilityStatus.message}
+                                                    </p>
+                                                  )}
                                                 </div>
                                               )
                                             })()}
@@ -1510,6 +1602,17 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                     </div>
                   </CardHeader>
                   <CardContent>
+                    {equipmentAvailabilityLoading && (
+                      <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Az aznapi eszközfoglalások ellenőrzése...
+                      </div>
+                    )}
+                    {equipmentAvailabilityError && (
+                      <div className="mb-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+                        Az eszközfoglaltságok lekérdezése nem sikerült, ezért a foglalt eszközök jelzése hiányos lehet.
+                      </div>
+                    )}
                     <div className="flex flex-col md:flex-row gap-3 mb-4">
                       <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1567,17 +1670,17 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                               equipment.display_name.toLowerCase().includes(searchLower) ||
                               equipment.serial_number?.toLowerCase().includes(searchLower)
 
-                            const matchesType = equipmentTypeFilter === "all" || 
+                            const matchesType = equipmentTypeFilter === "all" ||
                               equipment.equipment_type?.toString() === equipmentTypeFilter
 
-                            if (showAvailableOnly && equipmentAvailability) {
-                              const availability = equipmentAvailability.find(
-                                (ea: EquipmentOverviewSchema) => ea.equipment_id === equipment.id
-                              )
-                              // available_periods is a boolean, not an array
-                              const isAvailable = availability?.available_periods
-                              if (!isAvailable) return false
-                            }
+                            const availability = equipmentAvailability?.find(
+                              (ea: EquipmentOverviewSchema) => ea.equipment_id === equipment.id
+                            )
+                            const hasOtherBookings = availability?.bookings?.some(
+                              (booking) => booking.forgatas_id !== Number(id)
+                            ) || false
+
+                            if (showAvailableOnly && hasOtherBookings) return false
 
                             return matchesSearch && matchesType
                           })
@@ -1586,18 +1689,11 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                             const availability = equipmentAvailability?.find(
                               (ea: EquipmentOverviewSchema) => ea.equipment_id === equipment.id
                             )
-                            // Check if equipment has bookings for other forgatas on the same date
-                            const hasConflicts = availability?.bookings?.some(
-                              (booking) => {
-                                if (booking.forgatas_id === Number(id)) return false
-                                // Check if booking time overlaps with session date
-                                const sessionDate = session?.date
-                                if (!sessionDate) return false
-                                // Compare dates from time_from field
-                                const bookingDate = booking.time_from?.split(' ')[0] || booking.time_from
-                                return bookingDate === sessionDate
-                              }
-                            )
+                            // The overview is already filtered to the session date; ignore this session's own reservation.
+                            const conflictingBookings = availability?.bookings?.filter(
+                              (booking) => booking.forgatas_id !== Number(id)
+                            ) || []
+                            const hasConflicts = conflictingBookings.length > 0
                             const equipmentType = equipmentTypes?.find((type: EquipmentTipusSchema) => type.id === equipment.equipment_type?.id)
 
                             return (
@@ -1614,7 +1710,7 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                                       ${assignment?.kesz ? 'cursor-not-allowed' : ''}
                                     `}
                                     onClick={() => {
-                                      if (assignment?.kesz) return
+                                      if (assignment?.kesz || equipmentAvailabilityLoading) return
                                       setSelectedEquipment(prev =>
                                         prev.includes(equipment.id)
                                           ? prev.filter(id => id !== equipment.id)
@@ -1624,7 +1720,7 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                                   >
                                     <Checkbox
                                       checked={isSelected}
-                                      disabled={!!assignment?.kesz}
+                                      disabled={!!assignment?.kesz || equipmentAvailabilityLoading}
                                       className="pointer-events-none"
                                     />
                                     {equipmentType?.emoji && (
@@ -1655,8 +1751,12 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                                       </Badge>
                                     )}
                                     {hasConflicts && (
-                                      <Badge variant="secondary" className="text-xs bg-yellow-500/10 text-yellow-700 dark:text-yellow-400">
-                                        Foglalt
+                                      <Badge
+                                        variant="secondary"
+                                        className="text-xs bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
+                                        title={`Ezen a napon foglalt: ${conflictingBookings.map((booking) => booking.forgatas_name).join(', ')}`}
+                                      >
+                                        Foglalt ezen a napon
                                       </Badge>
                                     )}
                                   </div>
@@ -1696,11 +1796,13 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                                     </div>
                                     {availability && availability.bookings && availability.bookings.length > 0 && (
                                       <div className="pt-2 border-t">
-                                        <p className="text-xs font-medium mb-1">Foglalások:</p>
+                                        <p className="text-xs font-medium mb-1">Aznapi foglalások:</p>
                                         <ul className="space-y-1">
-                                          {availability.bookings.map((booking: any, idx: number) => (
-                                            <li key={idx} className="text-xs text-muted-foreground">
-                                              {booking.filming_date} - Forgatás #{booking.forgatas_id}
+                                          {availability.bookings.map((booking) => (
+                                            <li key={booking.forgatas_id} className="text-xs text-muted-foreground">
+                                              {booking.forgatas_name || `Forgatás #${booking.forgatas_id}`}
+                                              {' · '}{booking.time_from.slice(0, 5)}-{booking.time_to.slice(0, 5)}
+                                              {booking.forgatas_id === Number(id) ? ' · ez a forgatás' : ' · foglalt'}
                                             </li>
                                           ))}
                                         </ul>
@@ -1870,10 +1972,19 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                 
                 <div className="space-y-4 max-h-[70vh] overflow-y-auto">
                   {/* Availability Overview */}
-                  {availabilityData && (
+                  {candidateAvailabilityLoading ? (
+                    <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/30 border border-border/50 text-sm text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Elérhetőségek ellenőrzése...
+                    </div>
+                  ) : candidateAvailabilityError ? (
+                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">
+                      Az összesített elérhetőségi lista nem tölthető be. A kiválasztott tagot hozzáadás előtt külön ellenőrizzük.
+                    </div>
+                  ) : (
                     <div className="space-y-2 p-3 rounded-lg bg-muted/30 border border-border/50">
                       <div className="text-sm font-medium">Elérhetőségi áttekintő</div>
-                      <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                         <div className="flex items-center gap-1">
                           <span className="text-green-600">✅</span>
                           <span className="text-muted-foreground">
@@ -1893,6 +2004,12 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                           </span>
                         </div>
                         <div className="flex items-center gap-1">
+                          <span className="text-red-600">🎬</span>
+                          <span className="text-muted-foreground">
+                            {availableUsers.filter(u => getUserAvailabilityStatus(u.id)?.status === 'assignment').length} már beosztva
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
                           <span className="text-blue-600">📻</span>
                           <span className="text-muted-foreground">
                             {availableUsers.filter(u => {
@@ -1908,41 +2025,35 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Diák</label>
                     <Select value={selectedNewUser} onValueChange={setSelectedNewUser}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Válassz egy diákot..." />
+                      <SelectTrigger className="w-full" disabled={candidateAvailabilityLoading}>
+                        <SelectValue placeholder={candidateAvailabilityLoading ? "Elérhetőségek ellenőrzése..." : "Válassz egy diákot..."} />
                       </SelectTrigger>
                       <SelectContent className="max-h-[400px] w-[--radix-select-trigger-width]">
                         {availableUsers.map((user: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
                           const availabilityStatus = getUserAvailabilityStatus(user.id)
-                          
+                          const userName = user.full_name || `${user.last_name} ${user.first_name}`
+
                           return (
-                            <SelectItem 
-                              key={user.id} 
+                            <SelectItem
+                              key={user.id}
                               value={user.id.toString()}
+                              textValue={`${userName}${availabilityStatus ? ` — ${availabilityStatus.label}` : ''}`}
                               className="cursor-pointer py-3"
                             >
                               <div className="flex items-center gap-3 w-full">
                                 <div className="flex-1 min-w-0">
-                                  <div className="font-medium truncate">
-                                    {user.full_name || `${user.last_name} ${user.first_name}`}
-                                  </div>
+                                  <div className="font-medium truncate">{userName}</div>
                                   {user.username && (
                                     <div className="text-muted-foreground text-xs truncate">@{user.username}</div>
                                   )}
                                 </div>
                                 {availabilityStatus && (
-                                  <div className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ${
-                                    availabilityStatus.status === 'available' 
-                                      ? 'bg-green-500/10 text-green-600' 
-                                      : availabilityStatus.status === 'vacation'
-                                        ? 'bg-orange-500/10 text-orange-600'
-                                        : 'bg-blue-500/10 text-blue-600'
-                                  }`}>
+                                  <div
+                                    className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium flex-shrink-0 ${availabilityStatus.badgeClass}`}
+                                    title={availabilityStatus.message}
+                                  >
                                     <span>{availabilityStatus.icon}</span>
-                                    <span className="hidden sm:inline">
-                                      {availabilityStatus.status === 'available' ? 'Elérhető' : 
-                                       availabilityStatus.status === 'vacation' ? 'Távol' : 'Rádiós'}
-                                    </span>
+                                    <span className="hidden sm:inline">{availabilityStatus.label}</span>
                                   </div>
                                 )}
                               </div>
@@ -1956,22 +2067,25 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                       const availabilityStatus = getUserAvailabilityStatus(userId)
                       if (availabilityStatus && availabilityStatus.status !== 'available') {
                         return (
-                          <div className={`p-3 rounded-lg border ${
-                            availabilityStatus.status === 'vacation' 
-                              ? 'bg-orange-500/10 border-orange-500/20' 
-                              : 'bg-blue-500/10 border-blue-500/20'
-                          }`}>
+                          <div className={`p-3 rounded-lg border ${availabilityStatus.alertClass}`}>
                             <div className="flex items-start gap-2">
                               <span className="text-lg">{availabilityStatus.icon}</span>
                               <div className="flex-1">
                                 <div className={`font-medium text-sm ${availabilityStatus.color}`}>
-                                  {availabilityStatus.status === 'vacation' ? '⚠️ Távollét észlelve' : '⚠️ Rádiós konfliktus'}
+                                  ⚠️ {availabilityStatus.label} – ütközés
                                 </div>
-                                <div className="text-xs text-muted-foreground mt-1">
+                                <div className="text-xs text-muted-foreground mt-1 whitespace-pre-line">
                                   {availabilityStatus.message}
                                 </div>
                               </div>
                             </div>
+                          </div>
+                        )
+                      }
+                      if (!availabilityStatus) {
+                        return (
+                          <div className="p-3 rounded-lg border bg-amber-500/10 border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">
+                            Az elérhetőségi státusz nem érhető el; hozzáadáskor a rendszer újra ellenőrzi.
                           </div>
                         )
                       }
@@ -2008,7 +2122,7 @@ export default function BeosztasDetailPage({ params }: PageProps) {
                   <div className="flex flex-col sm:flex-row gap-2 pt-4">
                     <Button 
                       onClick={handleAddMember}
-                      disabled={!selectedNewUser || !selectedNewRole}
+                      disabled={!selectedNewUser || !selectedNewRole || candidateAvailabilityLoading}
                       className="w-full sm:flex-1"
                     >
                       Hozzáadás
