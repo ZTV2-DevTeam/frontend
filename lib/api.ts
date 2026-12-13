@@ -600,7 +600,7 @@ export interface UserAvailabilitySchema {
   full_name: string
   is_available: boolean
   conflicts: Array<{
-    type: 'vacation' | 'radio_session' | 'other'
+    type: 'vacation' | 'radio_session' | 'other_assignment' | 'other'
     reason?: string
     description?: string
     start_date?: string
@@ -610,9 +610,12 @@ export interface UserAvailabilitySchema {
     time_to?: string
     approved?: boolean
     radio_stab?: string
+    forgatas_id?: number
+    forgatas_name?: string
   }>
   is_on_vacation: boolean
   has_radio_session: boolean
+  has_other_assignment?: boolean
 }
 
 export interface BeosztasWithAvailabilitySchema extends BeosztasSchema {
@@ -632,11 +635,17 @@ export interface BeosztasWithAvailabilitySchema extends BeosztasSchema {
       role: SzerepkorSchema
       availability: UserAvailabilitySchema
     }>
+    users_with_other_assignment?: Array<{
+      user: UserBasicSchema
+      role: SzerepkorSchema
+      availability: UserAvailabilitySchema
+    }>
     summary: {
       total_users: number
       available_count: number
       vacation_count: number
       radio_session_count: number
+      other_assignment_count?: number
     }
   }
 }
@@ -2271,6 +2280,10 @@ class ApiClient {
   // === USER STATISTICS & AVAILABILITY ===
   async getUserRoleStatistics(userId: number): Promise<UserRoleStatisticsSchema> {
     return this.request<UserRoleStatisticsSchema>(`/api/assignments/user-role-statistics/${userId}`)
+  }
+
+  async getFilmingUsersAvailability(forgatasId: number): Promise<UserAvailabilitySchema[]> {
+    return this.request<UserAvailabilitySchema[]>(`/api/assignments/filming-assignments/by-forgatas/${forgatasId}/user-availability`)
   }
 
   async checkUserAvailabilityForForgatas(userId: number, forgatosId: number): Promise<{
